@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arena de batalla</title>
+  <link rel="stylesheet" href="index.css">
+
+</head>
+<body>
+
+  <div class="container">
+    <h1>⚔️ Arena de Batalla</h1>
+    <p class="subtitle">Juego para 2 jugadores</p>
+
+    <div class="players">
+      <div class="player-card active" id="p1-card">
+        <h2>Jugador 1</h2>
+
+        <p>❤️ Vida: <span id="p1-hp-text">100</span></p>
+        <div class="bar">
+          <div class="health" id="p1-health" style="width:100%"></div>
+        </div>
+
+        <p>🔮 Mana: <span id="p1-mana-text">50</span></p>
+        <div class="bar">
+          <div class="mana" id="p1-mana" style="width:100%"></div>
+        </div>
+      </div>
+
+      <div class="player-card" id="p2-card">
+        <h2>Jugador 2</h2>
+
+        <p>❤️ Vida: <span id="p2-hp-text">100</span></p>
+        <div class="bar">
+          <div class="health" id="p2-health" style="width:100%"></div>
+        </div>
+
+        <p>🔮 Mana: <span id="p2-mana-text">50</span></p>
+        <div class="bar">
+          <div class="mana" id="p2-mana" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="turn" id="turnText">Turno de Jugador 1</div>
+
+      <div class="buttons">
+        <button class="attack" onclick="attack()">⚔️ Ataque</button>
+        <button class="magic" onclick="magic()">✨ Magia</button>
+        <button class="heal" onclick="heal()">❤️ Curar</button>
+        <button class="shield" onclick="shield()">🛡️ Escudo</button>
+      </div>
+
+      <button class="restart" onclick="restartGame()">🔄 Reiniciar</button>
+    </div>
+
+    <div class="bottom">
+      <div class="panel tutorial">
+        <h2>📘 Tutorial</h2>
+
+        <p>⚔️ Ataque: daño básico.</p>
+        <p>✨ Magia: mucho daño (consume 15 de mana).</p>
+        <p>❤️ Curar: recupera vida (consume 10 de mana).</p>
+        <p>🛡️ Escudo: reduce el siguiente ataque (consume 8 de mana).</p>
+        <p>🏆 Gana quien deje al rival sin vida.</p>
+        <p>📱 Compatible con todos los dispositivos.</p>
+      </div>
+
+      <div class="panel">
+        <h2>📜 Registro</h2>
+        <div id="logs"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  let players = {
+    p1: { hp: 100, mana: 50, shield: false },
+    p2: { hp: 100, mana: 50, shield: false }
+  };
+
+  let turn = 'p1';
+  let gameOver = false;
+
+  function currentPlayer() {
+    return turn;
+  }
+
+  function enemyPlayer() {
+    return turn === 'p1' ? 'p2' : 'p1';
+  }
+
+  function addLog(text) {
+    const logs = document.getElementById('logs');
+    logs.innerHTML = `<div class="log">${text}</div>` + logs.innerHTML;
+  }
+
+  function updateUI() {
+    document.getElementById('p1-health').style.width = players.p1.hp + '%';
+    document.getElementById('p2-health').style.width = players.p2.hp + '%';
+
+    document.getElementById('p1-mana').style.width = (players.p1.mana * 2) + '%';
+    document.getElementById('p2-mana').style.width = (players.p2.mana * 2) + '%';
+
+    document.getElementById('p1-hp-text').innerText = players.p1.hp;
+    document.getElementById('p2-hp-text').innerText = players.p2.hp;
+
+    document.getElementById('p1-mana-text').innerText = players.p1.mana;
+    document.getElementById('p2-mana-text').innerText = players.p2.mana;
+
+    document.getElementById('turnText').innerText =
+      gameOver
+      ? '🏆 Juego terminado'
+      : `Turno de ${turn === 'p1' ? 'Jugador 1' : 'Jugador 2'}`;
+
+    document.getElementById('p1-card').classList.toggle('active', turn === 'p1');
+    document.getElementById('p2-card').classList.toggle('active', turn === 'p2');
+  }
+
+  function nextTurn() {
+    turn = turn === 'p1' ? 'p2' : 'p1';
+    updateUI();
+  }
+
+  function attack() {
+    if(gameOver) return;
+
+    const attacker = currentPlayer();
+    const enemy = enemyPlayer();
+
+    let damage = Math.floor(Math.random() * 12) + 8;
+
+    if(players[enemy].shield) {
+      damage = Math.floor(damage / 2);
+      players[enemy].shield = false;
+      addLog('🛡️ El escudo redujo el daño');
+    }
+
+    players[enemy].hp -= damage;
+
+    if(players[enemy].hp < 0) {
+      players[enemy].hp = 0;
+    }
+
+    addLog(`⚔️ ${attacker} hizo ${damage} de daño`);
+
+    checkWinner();
+    nextTurn();
+  }
+
+  function magic() {
+    if(gameOver) return;
+
+    const attacker = currentPlayer();
+    const enemy = enemyPlayer();
+
+    if(players[attacker].mana < 15) {
+      addLog('❌ No hay suficiente maná');
+      return;
+    }
+
+    players[attacker].mana -= 15;
+
+    let damage = Math.floor(Math.random() * 20) + 15;
+
+    players[enemy].hp -= damage;
+
+    if(players[enemy].hp < 0) {
+      players[enemy].hp = 0;
+    }
+
+    addLog(`✨ ${attacker} lanzó magia e hizo ${damage} de daño`);
+
+    checkWinner();
+    nextTurn();
+  }
+
+  function heal() {
+    if(gameOver) return;
+
+    const player = currentPlayer();
+
+    if(players[player].mana < 10) {
+      addLog('❌ No hay suficiente maná');
+      return;
+    }
+
+    players[player].mana -= 10;
+    players[player].hp += 20;
+
+    if(players[player].hp > 100) {
+      players[player].hp = 100;
+    }
+
+    addLog(`❤️ ${player} recuperó vida`);
+
+    nextTurn();
+  }
+
+  function shield() {
+    if(gameOver) return;
+
+    const player = currentPlayer();
+
+    if(players[player].mana < 8) {
+      addLog('❌ No hay suficiente maná');
+      return;
+    }
+
+    players[player].mana -= 8;
+    players[player].shield = true;
+
+    addLog(`🛡️ ${player} activó un escudo`);
+
+    nextTurn();
+  }
+
+  function checkWinner() {
+    if(players.p1.hp <= 0) {
+      addLog('🏆 Jugador 2 ganó');
+      gameOver = true;
+    }
+
+    if(players.p2.hp <= 0) {
+      addLog('🏆 Jugador 1 ganó');
+      gameOver = true;
+    }
+
+    updateUI();
+  }
+
+  function restartGame() {
+    players = {
+      p1: { hp: 100, mana: 50, shield: false },
+      p2: { hp: 100, mana: 50, shield: false }
+    };
+
+    turn = 'p1';
+    gameOver = false;
+
+    document.getElementById('logs').innerHTML = '';
+
+    updateUI();
+  }
+
+  updateUI();
+</script>
+
+</body>
+</html>
